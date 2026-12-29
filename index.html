@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Code Agent — ايجنت يبني موقعك بالكلام</title>
+  <meta name="description" content="ايجنت في المتصفح: تكتبله بالكلام وهو يكتب ملفات الموقع ويعدلها، وتشوف النتيجة لايف. من غير سيرفر، وبمفتاحك المجاني من Google AI Studio.">
+  <meta name="theme-color" content="#0a0b0d">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230a0b0d'/%3E%3Cpath d='M12 10 6 16l6 6M20 10l6 6-6 6' stroke='%23c8f24e' stroke-width='2.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7 4 12l5 5M15 7l5 5-5 5"/></svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-name" data-i18n="appTitle">Code Agent</span>
+          <span class="brand-sub" data-i18n="appTag">ايجنت يبني موقعك من الكلام</span>
+        </span>
+      </div>
+
+      <div class="top-actions">
+        <span id="modelBadge" class="chip mono" title=""></span>
+        <span id="statusBadge" class="status"><i class="dot"></i><span class="status-label" data-i18n="ready">جاهز</span></span>
+        <button id="btnLang" class="btn ghost icon-only" title="AR / EN" aria-label="AR / EN">EN</button>
+        <button id="btnSettings" class="btn ghost icon-only" aria-label="settings" title="settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h5M13 17h7"/><circle cx="15" cy="7" r="2"/><circle cx="11" cy="17" r="2"/></svg>
+        </button>
+        <button id="btnZip" class="btn secondary">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M8 11l4 4 4-4M5 20h14"/></svg>
+          <span data-i18n="downloadZip">تحميل ZIP</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="pane pane-chat" data-view="chat">
+        <div class="pane-head">
+          <h2 data-i18n="chat">المحادثة</h2>
+          <button id="btnNew" class="btn ghost icon-only" aria-label="new chat" title="new chat">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          </button>
+        </div>
+        <div id="chatScroll" class="chat-scroll">
+          <div id="messages" class="messages"></div>
+        </div>
+        <div class="composer">
+          <div id="starters" class="starters"></div>
+          <div class="input-shell">
+            <textarea id="prompt" rows="2" data-i18n-placeholder="promptPlaceholder" placeholder="اكتب هنا: اعمللي لاندنج بيج لمطعم…"></textarea>
+            <div class="input-actions">
+              <button id="btnSend" class="btn primary" data-i18n="send">ابعت</button>
+              <button id="btnStop" class="btn danger hidden" data-i18n="stop">وقف</button>
+            </div>
+          </div>
+          <p class="hint" id="keyHint"></p>
+        </div>
+      </section>
+
+      <section class="pane pane-code" data-view="files">
+        <div class="pane-head tabs">
+          <button class="tab active" data-tab="files" data-i18n="files">الملفات</button>
+          <button class="tab" data-tab="log" data-i18n="log">السجل</button>
+          <span id="filesCount" class="meta"></span>
+        </div>
+        <div class="tab-body" id="tabFiles">
+          <ul id="fileTree" class="tree"></ul>
+          <div class="viewer">
+            <div class="viewer-head">
+              <span id="viewerPath" class="mono" dir="ltr">—</span>
+              <button id="btnCopy" class="btn ghost tiny" data-i18n="copy">نسخ</button>
+            </div>
+            <pre id="viewerCode" class="code"></pre>
+          </div>
+        </div>
+        <div class="tab-body hidden" id="tabLog">
+          <ol id="stepLog" class="log"></ol>
+        </div>
+      </section>
+
+      <section class="pane pane-preview" data-view="preview">
+        <div class="pane-head">
+          <h2 data-i18n="preview">المعاينة</h2>
+          <div class="head-actions">
+            <button id="btnReload" class="btn ghost tiny">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg>
+              <span data-i18n="reload">تحديث</span>
+            </button>
+            <button id="btnOpen" class="btn ghost tiny">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M18 14v6H4V6h6"/></svg>
+              <span data-i18n="openTab">فتح</span>
+            </button>
+          </div>
+        </div>
+        <div class="preview-wrap">
+          <iframe id="preview" sandbox="allow-scripts allow-forms allow-modals allow-popups" title="preview"></iframe>
+          <div id="previewEmpty" class="empty-state" data-i18n="previewEmpty">اكتب طلبك الأول عشان المعاينة تشتغل</div>
+        </div>
+      </section>
+    </main>
+
+    <nav class="mobile-nav" aria-label="sections">
+      <button class="mtab active" data-view="chat">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16v10H9l-5 4V6z"/></svg>
+        <span data-i18n="chat">المحادثة</span>
+      </button>
+      <button class="mtab" data-view="files">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h7l5 5v13H6z"/><path d="M13 3v5h5"/></svg>
+        <span data-i18n="files">الملفات</span>
+      </button>
+      <button class="mtab" data-view="log">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg>
+        <span data-i18n="log">السجل</span>
+      </button>
+      <button class="mtab" data-view="preview">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M9 21h6"/></svg>
+        <span data-i18n="preview">المعاينة</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- settings -->
+  <div id="settingsModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="sheet">
+      <header class="sheet-head">
+        <h2 id="settingsTitle" data-i18n="setTitle">الإعدادات</h2>
+        <button id="btnCloseSettings" class="btn ghost icon-only" aria-label="close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </header>
+
+      <div class="sheet-body">
+        <div class="field">
+          <label for="selProvider" data-i18n="provider">المزوّد</label>
+          <select id="selProvider">
+            <option value="gemini" data-i18n="provider_gemini">Google Gemini (مجاني)</option>
+            <option value="anthropic" data-i18n="provider_anthropic">Anthropic Claude</option>
+            <option value="openai" data-i18n="provider_openai">أي API متوافق مع OpenAI</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="inputKey" data-i18n="apiKey">المفتاح</label>
+          <input id="inputKey" type="password" autocomplete="off" spellcheck="false" dir="ltr" placeholder="AIza… / sk-ant-… / sk-…">
+          <p class="field-note" data-i18n="keyWarning">المفتاح بيتخزن في المتصفح بتاعك بس وبيتبعت للمزوّد مباشرة من جهازك.</p>
+          <div class="field-row">
+            <a id="linkGetKey" class="link" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" data-i18n="getKey">هات مفتاح مجاني من Google AI Studio</a>
+            <button id="btnTestKey" class="btn ghost tiny" data-i18n="testKey">اختبر المفتاح</button>
+          </div>
+          <p id="testResult" class="field-note"></p>
+        </div>
+
+        <div class="field">
+          <label for="inputModel" data-i18n="model">الموديل</label>
+          <input id="inputModel" type="text" list="modelList" spellcheck="false" dir="ltr">
+          <datalist id="modelList"></datalist>
+        </div>
+
+        <div class="field" id="fieldBaseUrl">
+          <label for="inputBaseUrl" data-i18n="baseUrl">عنوان الـ API</label>
+          <input id="inputBaseUrl" type="text" spellcheck="false" dir="ltr">
+        </div>
+
+        <div class="switch-row">
+          <label class="switch">
+            <input id="chkReview" type="checkbox">
+            <span data-i18n="reviewMode">اسألني قبل أي تعديل على الملفات</span>
+          </label>
+          <label class="switch">
+            <input id="chkDemo" type="checkbox">
+            <span data-i18n="demoMode">وضع التجربة (من غير مفتاح)</span>
+          </label>
+        </div>
+      </div>
+
+      <footer class="sheet-foot">
+        <button id="btnClearProject" class="btn danger ghost" data-i18n="clearProject">امسح المشروع</button>
+        <button id="btnSaveSettings" class="btn primary" data-i18n="save">حفظ</button>
+      </footer>
+    </div>
+  </div>
+
+  <script src="js/i18n.js"></script>
+  <script src="js/diff.js"></script>
+  <script src="js/zip.js"></script>
+  <script src="js/preview.js"></script>
+  <script src="js/tools.js"></script>
+  <script src="js/providers.js"></script>
+  <script src="js/mock.js"></script>
+  <script src="js/agent.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
